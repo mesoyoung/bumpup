@@ -849,3 +849,16 @@ a.nav-btn { text-decoration: none; color: inherit; pointer-events: auto; }
 /* ◀ ▶ sit level with the Boost button (centres lined up) */
 .steer-btns { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 @media (orientation: landscape) and (max-height: 500px) { .steer-btns { bottom: calc(81px + env(safe-area-inset-bottom, 0px)); } }
+
+/* "Play the game sideways": plain white text in the middle of the upright landing screen */
+.rot-hint { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; padding: 0 24px; text-align: center; pointer-events: none;
+  color: #fff; font: 600 16px/1.3 'Saira Semi Condensed', system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0,0,0,.75); }
+.rot-hint[hidden] { display: none; }
+
+/* sideways: ◀ ▶ and Boost sit 20 px lower */
+@media (orientation: landscape) and (max-height: 500px) {
+  .steer-btns { bottom: calc(61px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .boost-btn { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+}
