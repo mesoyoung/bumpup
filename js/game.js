@@ -715,7 +715,7 @@ const Game = {
 
   // ---------- camera ----------
   const camPos = new THREE.Vector3(), look = new THREE.Vector3();
-  let camD = TIERS[0].camD, camH = TIERS[0].camH, titleA = 0, camYaw = 0;
+  let camD = TIERS[0].camD, camH = TIERS[0].camH, titleA = 0, camYaw = 0, camRoll = 0;
   function updateCamera(dt) {
     if (Game.state === 'title' && Player.mesh) {
       // slow showcase sweep behind the parked car, looking down the street
@@ -748,8 +748,9 @@ const Game = {
     }
     camD += (T.camD - camD) * Math.min(1, dt * 1.5); camH += (T.camH - camH) * Math.min(1, dt * 1.5);
     const sp = Math.hypot(P.vx, P.vz);
-    // the camera trails the car's heading, so it swings wide in a slide
-    camYaw += wrapAng(P.h - camYaw) * Math.min(1, dt * (P.drifting ? 2.4 : 5));
+    // The camera trails the car's heading, unhurried, so a quick swerve moves the car on screen
+    // instead of swinging the whole city (easier on the eyes and the stomach).
+    camYaw += wrapAng(P.h - camYaw) * Math.min(1, dt * (P.drifting ? 1.7 : 2.8));
     const over = clamp((sp - T.cruise) / (T.boost - T.cruise), 0, 1);       // 0 at cruise, 1 flat-out on boost
     const back = camD * (1 + over * .3);                                       // boost pulls the camera back
     const want = new THREE.Vector3(P.x - Math.sin(camYaw) * back, camH * (1 - over * .12) + P.y * .7, P.z - Math.cos(camYaw) * back);
@@ -759,21 +760,24 @@ const Game = {
     const wall = P.outside || P.intro ? null : pushOutOfBuildings(camPos.x, camPos.z, .6);   // never end up inside a tower
     if (wall) { camPos.x = wall.x; camPos.z = wall.z; }
     camera.position.copy(camPos);
-    // rumble that grows with speed, plus impact shake
-    const rumble = .015 * clamp(sp / T.cruise, 0, 1.2) + over * .05;
+    // no rumble in normal driving: a little only while boosting, plus the shake from hits
+    const rumble = over * .03;
     const s = rumble + G.shake * .6;
     camera.position.x += rand(-s, s); camera.position.y += rand(-s, s) * .6; camera.position.z += rand(-s, s);
     G.shake = Math.max(0, G.shake - dt * 2.2);
     camera.position.x += P.fx * G.kick; camera.position.z += P.fz * G.kick; camera.position.y -= G.kick * .25;   // lurch into a hit
     G.kick *= Math.exp(-dt * 11); G.fovKick *= Math.exp(-dt * 7);
-    look.set(P.x + P.fx * 7, 1.1 + T.camH * .15 + P.y * .8, P.z + P.fz * 7);
+    // look ahead mostly along the camera's own (steady) direction, only partly where the nose points
+    const lx = Math.sin(camYaw) * .7 + P.fx * .3, lz = Math.cos(camYaw) * .7 + P.fz * .3;
+    look.set(P.x + lx * 9, 1.1 + T.camH * .15 + P.y * .8, P.z + lz * 9);
     if (P.loop) { const S = P.loop.S; look.set(S.x, (S.R || LOOP_R) * .9, S.z); }
     camera.lookAt(look);
-    camera.rotateZ(clamp(P.yawRate * .035, -.1, .1));                         // lean into turns
+    camRoll += (clamp(P.yawRate * .006, -.02, .02) - camRoll) * Math.min(1, dt * 3);   // the barest, slow lean (about 1°)
+    camera.rotateZ(camRoll);
     const base = innerWidth < innerHeight ? 74 : 60;
-    const fov = base + clamp(sp / T.cruise, 0, 1) * 7 + over * 18 + P.dashT * 20 + G.fovKick;
+    const fov = base + clamp(sp / T.cruise, 0, 1) * 3 + over * 9 + P.dashT * 10 + G.fovKick * .5;   // gentle zoom: a little on boost
     $('speedlines').style.opacity = clamp((sp - T.cruise * .85) / 12, 0, .55) + over * .4 + P.dashT * .9;
-    camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix();
+    camera.fov += (fov - camera.fov) * Math.min(1, dt * 2.5); camera.updateProjectionMatrix();
     Sound.musicLift(over);
   }
 
