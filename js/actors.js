@@ -217,10 +217,12 @@ class Car {
   remove() { this.scene.remove(this.mesh); }
 }
 
-// Pick a traffic vehicle relative to the player's level (see TRAFFIC_BANDS in config.js)
-function pickTrafficKind(level) {
+// Pick a traffic vehicle relative to the player's level (see TRAFFIC_BANDS in config.js).
+// red: 'no' leaves out the red band, 'only' picks from it alone.
+function pickTrafficKind(level, red) {
   const bands = [];
   for (const b of TRAFFIC_BANDS) {
+    if ((red === 'no' && b.band === 'red') || (red === 'only' && b.band !== 'red')) continue;
     const sizes = b.sizes.map(([o, w]) => [level + o, w]).filter(([s]) => TRAFFIC_BY_SIZE[s]);
     if (sizes.length) bands.push([sizes, b.w]);
   }

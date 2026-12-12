@@ -44,8 +44,10 @@ const Game = {
   const emitters = [];
 
   // ---------- spawning ----------
-  function spawnTraffic(minDist) {
-    const car = new Car(scene, pickTrafficKind(Player.level || 1));
+  // Red traffic is held back for the first RED_DELAY seconds of driving (counted from touchdown)
+  const redAllowed = () => !!G.landedAt && G.time >= G.landedAt + RED_DELAY;
+  function spawnTraffic(minDist, red) {
+    const car = new Car(scene, pickTrafficKind(Player.level || 1, red || (redAllowed() ? null : 'no')));
     const spot = laneSpotRing(Player, minDist, TRAFFIC_RADIUS) || randomLaneSpot(Player.x, Player.z, minDist);
     if (!spot) { car.remove(); return; }
     car.place(spot); car.setThreat(Player.level || 1);
@@ -166,6 +168,7 @@ const Game = {
   function removeBoss() { if (G.boss) { G.boss.remove(); G.boss = null; } }
   function startRun() {
     Sound.init(); Sound.resume();
+    G.landedAt = 0; G.redIn = false;   // red traffic waits until RED_DELAY s after touchdown
     removeBoss();
     Player.reset(scene, paintDesign());
     Player.placeOnPad();                                  // every run starts on the launch deck
@@ -807,7 +810,7 @@ const Game = {
       }
       collide();
       if (G.afterLanding && !Player.intro && Player.y <= .02) {   // touchdown: a moment's grace, the intro, and (in Rampage) the bounty
-        const f = G.afterLanding; G.afterLanding = null; G.safeUntil = G.time + 2.5; f();
+        const f = G.afterLanding; G.afterLanding = null; G.safeUntil = G.time + 2.5; G.landedAt = G.time; G.redIn = false; f();
         if (G.mode === 'rampage') spawnBoss();
       }
       tutorUpdate(dt);
@@ -822,6 +825,13 @@ const Game = {
       // respawn smashed props and cars away from the player
       for (const it of World.props) if (!it.alive && !it.locked && t > it.respawnAt && Math.hypot(it.x - Player.x, it.z - Player.z) > 70) { it.alive = true; it.batch.show(it, true); }
       recycleTraffic(t);
+      // after RED_DELAY seconds of driving, swap a few far-off cars for red ones so they actually show up
+      if (G.landedAt && !G.redIn && redAllowed()) {
+        G.redIn = true;
+        const far = G.traffic.filter(c => !c.parked && c.alive && !(c instanceof Police) && Math.hypot(c.x - Player.x, c.z - Player.z) > 80);
+        const n = Math.min(far.length, Math.round(TRAFFIC_COUNT * .12));
+        for (let i = 0; i < n; i++) { const c = far.splice(Math.floor(Math.random() * far.length), 1)[0]; c.remove(); G.traffic.splice(G.traffic.indexOf(c), 1); spawnTraffic(90, 'only'); }
+      }
       G.respawnQueue = (G.respawnQueue || []).filter(at => { if (t > at) { spawnTraffic(90); return false; } return true; });
     }
     if (dying) { G.dyingT -= dt; if (G.dyingT <= 0) gameOver(); }
