@@ -288,7 +288,7 @@ const FX = {
     if (renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) { rt = new THREE.WebGLMultisampleRenderTarget(w * pr, h * pr, { format: THREE.RGBAFormat }); rt.samples = 4; }
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .6, .4, .8);
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .28, .35, .86);
     composer.addPass(bloom);
     sky = makeSky(); scene.add(sky);
     // leaves let light through (6)
@@ -326,7 +326,7 @@ const FX = {
       sky.material.uniforms.sunDisc.value.copy(d);
     }
     if (shallows) shallows.material.uniforms.k.value = day ? .9 : .45;
-    if (bloom) { bloom.strength = day ? .3 : .55; bloom.threshold = day ? .92 : .8; }
+    if (bloom) { bloom.strength = day ? .15 : .28; bloom.threshold = day ? .95 : .86; }
     renderer.toneMappingExposure = day ? 1.0 : 1.08;
   };
 
