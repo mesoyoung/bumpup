@@ -19,11 +19,14 @@ const Game = {
   const hemi = new THREE.HemisphereLight(0x7084c8, 0x20121c, .75); scene.add(hemi);
   const moon = new THREE.DirectionalLight(0x9db4ff, .55); moon.position.set(-1, 2, .6); scene.add(moon);
   const ambient = new THREE.AmbientLight(0xffb070, .12); scene.add(ambient);
+  FX.init(renderer, scene, camera, moon);   // Fancy graphics (trial): does nothing when switched off
+  const draw = () => FX.on ? FX.render() : renderer.render(scene, camera);
 
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h;
     camera.fov = w < h ? 74 : 60; camera.updateProjectionMatrix();
+    FX.resize(w, h);
   }
   addEventListener('resize', resize); resize();
 
@@ -143,6 +146,7 @@ const Game = {
     if (World.sea) { World.sea.material.color.setHex(p.sea); World.sea.material.emissive.setHex(p.sea); World.sea.material.emissiveIntensity = day ? .15 : .35; }
     if (World.batches.lamp && World.batches.lamp.glow) World.batches.lamp.glow.visible = !day;
     const tb = $('timeBtn'); tb.innerHTML = ICONS[day ? 'sun' : 'moon']; tb.classList.toggle('day', day);
+    FX.onPalette(p, day);
     tb.setAttribute('aria-label', day ? 'Day: switch to night' : 'Night: switch to day'); tb.title = day ? 'Day' : 'Night';
   }
   function loadMap(id) {
@@ -153,7 +157,7 @@ const Game = {
     for (const d of Debris.list) d.scene.remove(d.obj);
     Debris.list = []; emitters.length = 0;
     for (const s of Shocks.list) s.scene.remove(s.m); Shocks.list = [];
-    clearWorld(scene); buildWorld(scene, map); applyPalette(map);
+    clearWorld(scene); buildWorld(scene, map); applyPalette(map); FX.onWorld(map);
     Player.placeOnPad(); Player.intro = null;
     for (let i = 0; i < TRAFFIC_COUNT; i++) spawnTraffic(0);
     spawnParked();
@@ -788,8 +792,8 @@ const Game = {
     requestAnimationFrame(frame);
     let dt = Math.min(.05, (now - last) / 1000); last = now;
     const rdt = dt;
-    if (Game.state === 'paused') { renderer.render(scene, camera); return; }
-    if (G.hitPause > 0) { G.hitPause -= dt; renderer.render(scene, camera); return; }
+    if (Game.state === 'paused') { draw(); return; }
+    if (G.hitPause > 0) { G.hitPause -= dt; draw(); return; }
     if (G.slow > 0) { G.slow -= dt; dt *= .35; }
     if (G.tutor && G.tutor.wait) dt *= .1;   // tutorial: the world crawls until you do what it asks
     if (G.evolve && !G.evolve.blown) dt *= .25;   // evolving: everything slows while the orb swells
@@ -865,7 +869,8 @@ const Game = {
       if (UI.boss(G, Player, camera) && playing && !G.bossSeen) bossReveal();
     } else { Sound.engine(0, 0, false, false); Sound.screech(0); $('speedlines').style.opacity = 0; $('foodArrow').classList.remove('on'); $('bossArrow').classList.remove('on'); }
     UI.updateFloats(dt);
-    renderer.render(scene, camera);
+    FX.update(dt, Player);
+    draw();
   }
 
   // ---------- buttons ----------

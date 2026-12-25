@@ -146,6 +146,7 @@
           <button data-steer="stick"><b>Joystick</b><small>Push it left or right</small></button>
           <button data-steer="wheel"><b>Wheel</b><small>Slide your thumb across it</small></button>
         </div>
+        <button class="set-row" id="fxRow">Fancy graphics (trial) <span><b>On</b> ›</span></button>
         <button class="set-row" id="fsRow" hidden>Full screen <span><b>Off</b> ›</span></button>
         <button class="set-row" data-open="howto">How to play <span>›</span></button>
         <button class="set-row" id="tutorAgain">Play the tutorial again <span>›</span></button>
@@ -203,6 +204,13 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
 <script src="js/config.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/maps.js"></script>
@@ -212,6 +220,7 @@
 <script src="js/actors.js"></script>
 <script src="js/player.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/fullscreen.js"></script>
 <script src="js/game.js"></script>
 </body>
