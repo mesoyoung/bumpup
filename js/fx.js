@@ -271,7 +271,7 @@ const FX = {
     renderer = r; scene = s; camera = c; sun = light;
     THREE.Material.prototype.onBeforeCompile = function (shader) { patch(shader, this); };
     THREE.Material.prototype.customProgramCacheKey = function () { return 'fx' + (this.userData.noRim ? 'n' : '') + (this.userData.sss ? 's' : ''); };
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.3));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     // 12. ACES filmic tone mapping
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
     // 5. soft shadows from the sun (or moon), following the car
@@ -287,8 +287,10 @@ const FX = {
     let rt;
     if (renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) { rt = new THREE.WebGLMultisampleRenderTarget(w * pr, h * pr, { format: THREE.RGBAFormat }); rt.samples = 4; }
     composer = new THREE.EffectComposer(renderer, rt);
+    // with our own buffer the composer assumes 1x pixels, which blurs the picture on sharp screens: match the screen
+    composer.setPixelRatio(pr); composer.setSize(w, h);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .28, .35, .86);
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .55, .4, .8);
     composer.addPass(bloom);
     sky = makeSky(); scene.add(sky);
     // leaves let light through (6)
@@ -296,6 +298,7 @@ const FX = {
   };
 
   FX.resize = function (w, h) { if (composer) composer.setSize(w, h); };
+  FX.dbg = () => composer && (composer.renderTarget1.width + 'x' + composer.renderTarget1.height);
 
   FX.onWorld = function (map) {
     if (!FX.on) return;
@@ -326,7 +329,7 @@ const FX = {
       sky.material.uniforms.sunDisc.value.copy(d);
     }
     if (shallows) shallows.material.uniforms.k.value = day ? .9 : .45;
-    if (bloom) { bloom.strength = day ? .15 : .28; bloom.threshold = day ? .95 : .86; }
+    if (bloom) { bloom.strength = day ? .3 : .55; bloom.threshold = day ? .92 : .8; }
     renderer.toneMappingExposure = day ? 1.0 : 1.08;
   };
 
